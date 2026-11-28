@@ -12,6 +12,12 @@ export type PdvProduct = {
   code: string;
   stock: number;
   salePrice: number;
+  packageName?: string;
+  packageFactor?: number;
+  packageSalePrice?: number;
+  caseName?: string;
+  caseFactor?: number;
+  caseSalePrice?: number;
   unitCost?: number;
   imageUrl?: string;
   unitType?: string;
@@ -29,6 +35,9 @@ export type PdvCartItem = {
   code: string;
   name: string;
   quantity: number;
+  saleUnit?: "UNIT" | "PACKAGE" | "CASE";
+  saleUnitLabel?: string;
+  stockFactor?: number;
   unitPrice: number;
   unitCost?: number;
   expirationDate?: string;
