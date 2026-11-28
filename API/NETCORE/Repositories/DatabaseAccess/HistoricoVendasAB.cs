@@ -346,11 +346,12 @@ public class HistoricoVendasAB(Connection connection)
         foreach (var group in groupedRequests)
         {
             var productCode = group.Key;
-            var totalQuantity = Math.Round(group.Sum(item => item.Quantity), 3, MidpointRounding.AwayFromZero);
+            var totalQuantity = 0m;
 
             await using var select = new SqlCommand(
                 """
                 SELECT Id, ProductName, ProductQnt, ProductUnitPrice, ProductSalePrice,
+                       PackageName, PackageFactor, PackageSalePrice, CaseName, CaseFactor, CaseSalePrice,
                        CONVERT(NVARCHAR(10), ExpirationDate, 23) AS ExpirationDate
                 FROM Produtos WITH (UPDLOCK, ROWLOCK)
                 WHERE CompanyId = @CompanyId AND ProductCode = @ProductCode;
@@ -373,24 +374,51 @@ public class HistoricoVendasAB(Connection connection)
             var effectiveUnitPriceText = string.IsNullOrWhiteSpace(salePrice) ? unitPrice : salePrice;
             var unitCostPriceText = string.IsNullOrWhiteSpace(unitPrice) ? "0,00" : unitPrice;
             var expirationDate = ReadString(reader, "ExpirationDate");
+            var packageName = ReadString(reader, "PackageName");
+            var packageFactor = ReadDecimal(reader, "PackageFactor");
+            var packagePriceText = ReadString(reader, "PackageSalePrice");
+            var caseName = ReadString(reader, "CaseName");
+            var caseFactor = ReadDecimal(reader, "CaseFactor");
+            var casePriceText = ReadString(reader, "CaseSalePrice");
             await reader.CloseAsync();
 
+            var resolvedSaleLines = group.Select(rawItem =>
+            {
+                var saleUnit = (rawItem.SaleUnit ?? "UNIT").Trim().ToUpperInvariant();
+                var factor = saleUnit switch
+                {
+                    "UNIT" => 1m,
+                    "PACKAGE" when !string.IsNullOrWhiteSpace(packageName) && packageFactor > 1m => packageFactor,
+                    "CASE" when !string.IsNullOrWhiteSpace(caseName) && caseFactor > 1m => caseFactor,
+                    _ => throw new InvalidOperationException($"Formato de venda '{saleUnit}' não configurado para {productName}.")
+                };
+                var priceText = saleUnit switch
+                {
+                    "PACKAGE" => packagePriceText,
+                    "CASE" => casePriceText,
+                    _ => effectiveUnitPriceText
+                };
+                if (string.IsNullOrWhiteSpace(priceText) && rawItem.UnitPriceOverride is null && rawItem.ItemTotalOverride is null)
+                    throw new InvalidOperationException($"Cadastre o preço do formato selecionado para {productName}.");
+                return new { Item = rawItem, Factor = factor, ServerPrice = ParseMoney(string.IsNullOrWhiteSpace(priceText) ? effectiveUnitPriceText : priceText) };
+            }).ToList();
+            totalQuantity = Math.Round(resolvedSaleLines.Sum(line => line.Item.Quantity * line.Factor), 3, MidpointRounding.AwayFromZero);
             var serverUnitPrice = ParseMoney(effectiveUnitPriceText);
             var liquidationCostPrice = ResolveLiquidationCostPrice(unitCostPriceText, expirationDate);
-            var resolvedLines = group
-                .Select(rawItem =>
+            var resolvedLines = resolvedSaleLines
+                .Select(line =>
                 {
                     var pricing = ResolveSaleLinePricing(
-                        serverUnitPrice,
-                        rawItem.Quantity,
-                        rawItem.UnitPriceOverride,
-                        rawItem.ItemTotalOverride,
+                        line.ServerPrice,
+                        line.Item.Quantity,
+                        line.Item.UnitPriceOverride,
+                        line.Item.ItemTotalOverride,
                         productName,
                         canOverrideFixedPrice,
                         liquidationCostPrice);
                     return new
                     {
-                        rawItem.Quantity,
+                        Quantity = line.Item.Quantity,
                         pricing.EffectiveUnitPrice,
                         pricing.FinalItemTotal
                     };
