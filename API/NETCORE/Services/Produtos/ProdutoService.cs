@@ -57,7 +57,9 @@ public class ProdutoService(
     /// <summary>Indica se a edição muda o preço de venda ou de custo já gravado.</summary>
     internal static bool ChangesPrice(ProdutoAD current, ProdutoAD next)
         => ParseDecimal(current.ProductSalePrice) != ParseDecimal(next.ProductSalePrice) ||
-           ParseDecimal(current.ProductUnitPrice) != ParseDecimal(next.ProductUnitPrice);
+           ParseDecimal(current.ProductUnitPrice) != ParseDecimal(next.ProductUnitPrice) ||
+           ParseDecimal(current.PackageSalePrice) != ParseDecimal(next.PackageSalePrice) ||
+           ParseDecimal(current.CaseSalePrice) != ParseDecimal(next.CaseSalePrice);
 
     public async Task<ProdutoModel?> AplicarPrecoDeCustoAsync(string companyId, string id)
     {
