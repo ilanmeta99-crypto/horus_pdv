@@ -106,6 +106,7 @@ export default function SalesHistoryPage() {
         code: row.productCode,
         name: row.productName,
         quantity: row.quantity,
+        saleUnitLabel: getSaleUnitLabel(row),
         unitPrice,
         total: itemTotal,
       };
