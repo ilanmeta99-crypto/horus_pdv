@@ -554,7 +554,7 @@ export default function SalesStartPage({
     return {
       updatedAt: 0,
       status: cart.length > 0 ? "active" : displayStatus,
-      companyName: company?.fantasyName || "Hórus PDV",
+      companyName: company?.fantasyName || "DEPÓSITO ALAN BEBIDAS",
       operatorName,
       cashCanSell,
       highVisibility: highVisibilityEnabled,
@@ -1012,7 +1012,7 @@ export default function SalesStartPage({
       const result = await paymentChargeService.create({
         method: "PIX",
         amountCents: Math.round(subtotal * 100),
-        description: `Venda ${company?.fantasyName || "Hórus PDV"}`.slice(0, 120),
+        description: `Venda ${company?.fantasyName || "DEPÓSITO ALAN BEBIDAS"}`.slice(0, 120),
         payerName: "Consumidor",
         payerDocument: cpfNota,
       });
@@ -1320,7 +1320,7 @@ export default function SalesStartPage({
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h1 className="pdv-header-title font-display text-2xl font-bold italic leading-none md:text-4xl">
-                  Hórus PDV
+                  PDV DAB
                 </h1>
                 <p className="pdv-header-subtitle text-sm italic leading-none md:text-lg">
                   Frente de Caixa
@@ -1679,7 +1679,7 @@ export default function SalesStartPage({
               <div className="grid grid-cols-1 gap-1 border-b border-border-primary bg-bg-gray-theme px-3 py-2 text-xs text-text-primary sm:grid-cols-[1fr_220px] sm:gap-0 md:text-sm">
                 <p>
                   <span className="font-semibold">Empresa:</span>{" "}
-                  {company?.fantasyName || "Hórus PDV"}
+                  {company?.fantasyName || "DEPÓSITO ALAN BEBIDAS"}
                 </p>
                 <p className="sm:text-right pdv-tabular">
                   <span className="font-semibold">CNPJ:</span> {company?.cnpj || "-"}
@@ -1773,7 +1773,7 @@ export default function SalesStartPage({
                 <footer className="pdv-footer space-y-0.5 border-t border-border-primary bg-bg-primary px-3 py-2 text-[11px] text-text-secondary sm:grid sm:grid-cols-3 sm:items-center sm:space-y-0 sm:text-xs">
                   <p>Usuário: {operatorName}</p>
                   <p className="sm:text-center">
-                    Estabelecimento: {company?.fantasyName || "Hórus PDV"}
+                    Estabelecimento: {company?.fantasyName || "DEPÓSITO ALAN BEBIDAS"}
                   </p>
                   <p className="sm:text-right">
                     Alta visibilidade: {highVisibilityEnabled ? "Ativa" : "Padrão"} • Prévia:{" "}
