@@ -984,7 +984,7 @@ export default function ProductFormDrawer({
                 </label>
                 <label className="block">
                   <span className="mb-1 block text-sm text-text-secondary">Preço do pacote</span>
-                  <input value={value.packageSalePrice} readOnly={pricesLocked} title={lockedPriceTitle} onChange={(event) => setField("packageSalePrice", maskMoneyBr(event.target.value))} onPaste={(event) => pasteMoneyField(event, "packageSalePrice" as "productSalePrice")} inputMode="numeric" className="input-field w-full" placeholder="0,00" />
+                  <input value={value.packageSalePrice} readOnly={pricesLocked} title={lockedPriceTitle} onChange={(event) => setField("packageSalePrice", maskMoneyBr(event.target.value))} inputMode="numeric" className="input-field w-full" placeholder="0,00" />
                 </label>
                 <label className="block">
                   <span className="mb-1 block text-sm text-text-secondary">Nome do fardo</span>
