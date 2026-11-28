@@ -287,16 +287,17 @@ export default function SalesStartPage({
     return Number.isFinite(parsed) && parsed > 0 ? Math.round(parsed * 100) / 100 : 0;
   }, [parseMoneyBr, unitPriceInput]);
 
-  const priceLocked = !canOverridePrice && Boolean(selectedProduct && selectedProduct.salePrice > 0);
-  const selectedLiquidationPrice = selectedProduct ? getLiquidationCostPrice(selectedProduct) : undefined;
+  const selectedFormatPrice = !selectedProduct ? 0 : saleUnit === "PACKAGE" ? selectedProduct.packageSalePrice ?? 0 : saleUnit === "CASE" ? selectedProduct.caseSalePrice ?? 0 : selectedProduct.salePrice;
+  const priceLocked = !canOverridePrice && Boolean(selectedProduct && selectedFormatPrice > 0);
+  const selectedLiquidationPrice = selectedProduct && saleUnit === "UNIT" ? getLiquidationCostPrice(selectedProduct) : undefined;
   const showsLiquidationPrice =
     selectedLiquidationPrice !== undefined &&
     Math.abs(parsedCustomUnitPrice - selectedLiquidationPrice) < 0.005;
 
   const activeUnitPrice = useMemo(() => {
     if (parsedCustomUnitPrice > 0) return parsedCustomUnitPrice;
-    return selectedProduct && selectedProduct.salePrice > 0 ? selectedProduct.salePrice : 0;
-  }, [parsedCustomUnitPrice, selectedProduct]);
+    return selectedFormatPrice > 0 ? selectedFormatPrice : 0;
+  }, [parsedCustomUnitPrice, selectedFormatPrice]);
 
   const filteredProducts = useMemo(() => {
     const byCategory =
@@ -1600,7 +1601,7 @@ export default function SalesStartPage({
               <label className="mb-2.5 block">
                 <span className="pdv-field-label mb-1 flex items-center justify-between gap-2 text-xs font-semibold uppercase">
                   <span>Preço unitário (F6):</span>
-                  {selectedProduct && selectedProduct.salePrice <= 0 ? (
+                  {selectedProduct && selectedFormatPrice <= 0 ? (
                     <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold normal-case text-amber-700 dark:text-amber-300">
                       Informe o preço avulso
                     </span>
@@ -1613,7 +1614,7 @@ export default function SalesStartPage({
                     </span>
                   ) : selectedProduct &&
                     parsedCustomUnitPrice > 0 &&
-                    Math.abs(parsedCustomUnitPrice - selectedProduct.salePrice) >= 0.005 ? (
+                    Math.abs(parsedCustomUnitPrice - selectedFormatPrice) >= 0.005 ? (
                     <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-bold normal-case text-accent">
                       Preço avulso
                     </span>
@@ -1636,8 +1637,8 @@ export default function SalesStartPage({
                   onPaste={pasteUnitPrice}
                   onChange={(event) => setUnitPriceInput(maskMoneyBr(event.target.value))}
                   placeholder={
-                    selectedProduct && selectedProduct.salePrice > 0
-                      ? formatMoneyBr(selectedProduct.salePrice)
+                    selectedProduct && selectedFormatPrice > 0
+                      ? formatMoneyBr(selectedFormatPrice)
                       : "0,00 (avulso)"
                   }
                   className="input-field pdv-price-input pdv-tabular h-10 w-full text-lg font-semibold"
