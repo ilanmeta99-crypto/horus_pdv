@@ -19,6 +19,12 @@ public class ProdutoRequest
     public string ProductSalePrice { get; set; } = string.Empty;
     public string TotalPriceOnProduct { get; set; } = string.Empty;
     public string UnitType { get; set; } = "UN";
+    public string PackageName { get; set; } = string.Empty;
+    public decimal PackageFactor { get; set; } = 1m;
+    public string PackageSalePrice { get; set; } = string.Empty;
+    public string CaseName { get; set; } = string.Empty;
+    public decimal CaseFactor { get; set; } = 1m;
+    public string CaseSalePrice { get; set; } = string.Empty;
     public string ExpirationMode { get; set; } = string.Empty;
     public string ManufactureDate { get; set; } = string.Empty;
     public int? ShelfLifeDays { get; set; }
