@@ -135,6 +135,7 @@ public class HistoricoVendasAB(Connection connection)
                 itemCommand.Parameters.AddWithValue("@UnitPrice", item.UnitPrice);
                 itemCommand.Parameters.AddWithValue("@UnitCostPrice", string.IsNullOrWhiteSpace(item.UnitCostPrice) ? "0,00" : item.UnitCostPrice);
                 itemCommand.Parameters.AddWithValue("@ItemTotal", itemTotalFormatted);
+                itemCommand.Parameters.AddWithValue("@SaleUnit", item.SaleUnit);
                 await itemCommand.ExecuteNonQueryAsync();
 
                 rows.Add(new VendaHistoricoAD
@@ -419,6 +420,7 @@ public class HistoricoVendasAB(Connection connection)
                     return new
                     {
                         Quantity = line.Item.Quantity,
+                        SaleUnit = (line.Item.SaleUnit ?? "UNIT").Trim().ToUpperInvariant(),
                         pricing.EffectiveUnitPrice,
                         pricing.FinalItemTotal
                     };
@@ -451,7 +453,7 @@ public class HistoricoVendasAB(Connection connection)
             await update.ExecuteNonQueryAsync();
 
             // Agrupa linhas com o mesmo preço unitário, preservando preços avulsos distintos (ex.: fatias de tamanhos diferentes).
-            foreach (var priceGroup in resolvedLines.GroupBy(line => line.EffectiveUnitPrice))
+            foreach (var priceGroup in resolvedLines.GroupBy(line => new { line.EffectiveUnitPrice, line.SaleUnit }))
             {
                 var lineQuantity = Math.Round(priceGroup.Sum(line => line.Quantity), 3, MidpointRounding.AwayFromZero);
                 var lineTotal = Math.Round(priceGroup.Sum(line => line.FinalItemTotal), 2, MidpointRounding.AwayFromZero);
@@ -459,7 +461,8 @@ public class HistoricoVendasAB(Connection connection)
                 {
                     ProductCode = productCode,
                     ProductName = productName,
-                    UnitPrice = priceGroup.Key.ToString("N2", PtBr),
+                    UnitPrice = priceGroup.Key.EffectiveUnitPrice.ToString("N2", PtBr),
+                    SaleUnit = priceGroup.Key.SaleUnit,
                     UnitCostPrice = unitCostPriceText,
                     Quantity = lineQuantity,
                     FinalItemTotal = lineTotal
@@ -639,6 +642,7 @@ public class HistoricoVendasAB(Connection connection)
         public string ProductName { get; set; } = string.Empty;
         public string UnitPrice { get; set; } = string.Empty;
         public string UnitCostPrice { get; set; } = "0,00";
+        public string SaleUnit { get; set; } = "UNIT";
         public decimal Quantity { get; set; }
         public decimal FinalItemTotal { get; set; }
     }
