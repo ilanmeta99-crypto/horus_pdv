@@ -186,7 +186,7 @@ export default function AppSidebar({
               onClick={onOpenSalesInNewTab}
               title={collapsed ? "Iniciar Vendas" : undefined}
               aria-current={activePage === "vendas" ? "page" : undefined}
-              className={`btn-success flex h-12 w-full items-center gap-3 rounded-xl text-left font-semibold shadow-sm focus-visible:outline-none focus-visible:shadow-[0_0_0_3px_rgba(46,191,244,0.22)] ${
+              className={`btn-cancel flex h-12 w-full items-center gap-3 rounded-xl text-left font-semibold shadow-sm focus-visible:outline-none focus-visible:shadow-[0_0_0_3px_rgba(46,191,244,0.22)] ${
                 collapsed ? "justify-center px-0" : "px-3"
               }`}
             >
