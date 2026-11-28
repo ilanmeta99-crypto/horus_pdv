@@ -6,6 +6,7 @@ import {
   formatQuantity,
   formatTotalVolumes,
   getLiquidationCostPrice,
+  getStockQuantityForSale,
   resolveProductSubmission,
   type PdvProduct,
 } from "../../src/components/Admin/SalesStartPage/pdvTypes.ts";
@@ -168,6 +169,14 @@ describe("pdvTypes formatters & barcode resolution", () => {
       salePrice: 24.5,
     },
   ];
+
+  it("converts package and case sales into base stock units", () => {
+    assert.equal(getStockQuantityForSale(2, 6), 12);
+    assert.equal(getStockQuantityForSale(1, 24), 24);
+    assert.equal(getStockQuantityForSale(1.5, 6), 9);
+    assert.equal(getStockQuantityForSale(2, 1), 2);
+    assert.equal(getStockQuantityForSale(2, 0), 0);
+  });
 
   it("formats integer and decimal quantities cleanly", () => {
     assert.equal(formatQuantity(2), "2");
