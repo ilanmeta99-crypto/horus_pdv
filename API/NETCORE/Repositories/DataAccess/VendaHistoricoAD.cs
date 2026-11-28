@@ -16,6 +16,7 @@ public class VendaHistoricoAD
     public string ProductCode { get; set; } = string.Empty;
     public string ProductName { get; set; } = string.Empty;
     public decimal Quantity { get; set; }
+    public string SaleUnit { get; set; } = "UNIT";
     public string UnitPrice { get; set; } = string.Empty;
     public string ItemTotal { get; set; } = string.Empty;
     public string SaleDate { get; set; } = string.Empty;
