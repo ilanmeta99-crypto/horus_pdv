@@ -305,11 +305,16 @@ public class ProdutoService(
 
     private static void ValidateSalePack(string? name, decimal factor, string? price, string label)
     {
-        if (string.IsNullOrWhiteSpace(name)) return;
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            if (!string.IsNullOrWhiteSpace(price))
+                throw new InvalidOperationException($"Informe o nome do {label} configurado.");
+            return;
+        }
         if (name.Trim().Length > 30 || factor <= 1m || decimal.Round(factor, 3) != factor)
             throw new InvalidOperationException($"Configuração de {label} inválida. Informe nome e fator maior que 1, com até 3 casas decimais.");
-        if (!string.IsNullOrWhiteSpace(price) && (!TryParseDecimal(price, out var parsed) || parsed <= 0m))
-            throw new InvalidOperationException($"Preço de {label} inválido.");
+        if (!TryParseDecimal(price, out var parsed) || parsed <= 0m)
+            throw new InvalidOperationException($"Informe um preço válido para o {label}.");
     }
 
     private static string FormatOptionalPrice(string? raw)
