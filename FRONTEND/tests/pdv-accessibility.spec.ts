@@ -239,7 +239,7 @@ test.describe("Acessibilidade e Redesenho da Frente de Caixa", () => {
     await seedAuthenticatedSession(page, { activePage: "vendas" });
     await page.goto("/");
 
-    await expect(page.getByRole("heading", { name: /Hórus PDV/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /PDV DAB/i })).toBeVisible();
     await expect(page.getByText("AGUARDANDO PRODUTO")).toBeVisible();
 
     await page.getByLabel(/^Produto:/i).fill("7891234567890");
