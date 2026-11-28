@@ -692,6 +692,7 @@ export default function SalesStartPage({
     setProductSearch("");
     setShowProductOptions(false);
     setQuantityInput("1");
+    setSaleUnit("UNIT");
     setUnitPriceInput("");
     productInputRef.current?.focus();
   }, []);
@@ -816,7 +817,7 @@ export default function SalesStartPage({
       }
       return true;
     },
-    [canOverridePrice, cart, finishProductEntry, formatMoneyBr],
+    [canOverridePrice, cart, finishProductEntry, formatMoneyBr, saleUnit],
   );
 
   /** Etiqueta EAN-13 de balança (prefixo 2): adiciona uma linha com peso e total da etiqueta. */
