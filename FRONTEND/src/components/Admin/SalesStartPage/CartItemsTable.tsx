@@ -43,6 +43,7 @@ export default function CartItemsTable({
           const canApplyCost =
             Boolean(onApplyCostPrice) &&
             isExpiringAlert &&
+            (item.saleUnit === undefined || item.saleUnit === "UNIT") &&
             typeof item.unitCost === "number" &&
             item.unitCost > 0 &&
             item.itemTotalOverride === undefined &&
