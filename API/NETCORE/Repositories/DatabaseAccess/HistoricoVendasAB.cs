@@ -420,7 +420,7 @@ public class HistoricoVendasAB(Connection connection)
                         line.Item.ItemTotalOverride,
                         productName,
                         canOverrideFixedPrice,
-                        liquidationCostPrice);
+                        (line.Item.SaleUnit ?? "UNIT").Trim().Equals("UNIT", StringComparison.OrdinalIgnoreCase) ? liquidationCostPrice : null);
                     return new
                     {
                         Quantity = line.Item.Quantity,
