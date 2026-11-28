@@ -26,6 +26,7 @@ export type SaleReceiptItem = {
   code: string;
   name: string;
   quantity: number;
+  saleUnitLabel?: string;
   unitPrice: number;
   total: number;
 };
@@ -85,7 +86,7 @@ function buildReceiptPrintHtml(receipt: SaleReceipt, formatMoney: (value: number
           <div class="line grid">
             <span>${String(index + 1).padStart(2, "0")}</span>
             <span>${escapeHtml(item.name)}</span>
-            <span class="right">${formatQuantityPtBr(item.quantity)}</span>
+            <span class="right">${formatQuantityPtBr(item.quantity)} ${escapeHtml(item.saleUnitLabel ?? "UN.")}</span>
             <span class="right">${formatMoney(item.total)}</span>
           </div>
           <div class="item-meta">${escapeHtml(item.code)} - UN ${formatMoney(item.unitPrice)}</div>
@@ -244,11 +245,11 @@ export default function ReceiptPreviewModal({
                     <div className="grid grid-cols-[28px_1fr_44px_64px] gap-1">
                       <span>{String(index + 1).padStart(2, "0")}</span>
                       <span className="truncate">{item.name}</span>
-                      <span className="text-right">{formatQuantityPtBr(item.quantity)}</span>
+                      <span className="text-right">{formatQuantityPtBr(item.quantity)} {item.saleUnitLabel ?? "UN."}</span>
                       <span className="text-right">{formatMoney(item.total)}</span>
                     </div>
                     <p className="pl-7 text-[11px]">
-                      {item.code} - UN {formatMoney(item.unitPrice)}
+                      {item.code} - {item.saleUnitLabel ?? "UN."} {formatMoney(item.unitPrice)}
                     </p>
                   </div>
                 ))}
