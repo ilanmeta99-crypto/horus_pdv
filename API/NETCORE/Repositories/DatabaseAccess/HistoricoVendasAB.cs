@@ -325,6 +325,10 @@ public class HistoricoVendasAB(Connection connection)
             {
                 throw new InvalidOperationException("Quantidade da venda deve ser maior que zero e ter no máximo 3 casas decimais.");
             }
+            if (!new[] { "UNIT", "PACKAGE", "CASE" }.Contains((rawItem.SaleUnit ?? "UNIT").Trim().ToUpperInvariant()))
+            {
+                throw new InvalidOperationException("Formato de venda inválido.");
+            }
 
             if (rawItem.UnitPriceOverride is { } unitOverrideVal &&
                 (unitOverrideVal <= 0m || decimal.Round(unitOverrideVal, 2) != unitOverrideVal))
@@ -404,7 +408,6 @@ public class HistoricoVendasAB(Connection connection)
                 return new { Item = rawItem, Factor = factor, ServerPrice = ParseMoney(string.IsNullOrWhiteSpace(priceText) ? effectiveUnitPriceText : priceText) };
             }).ToList();
             totalQuantity = Math.Round(resolvedSaleLines.Sum(line => line.Item.Quantity * line.Factor), 3, MidpointRounding.AwayFromZero);
-            var serverUnitPrice = ParseMoney(effectiveUnitPriceText);
             var liquidationCostPrice = ResolveLiquidationCostPrice(unitCostPriceText, expirationDate);
             var resolvedLines = resolvedSaleLines
                 .Select(line =>
