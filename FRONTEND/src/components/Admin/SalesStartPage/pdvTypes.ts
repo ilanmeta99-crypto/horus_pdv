@@ -77,6 +77,11 @@ export type ProductSubmissionResolution =
   | { type: "select_option"; product: PdvProduct }
   | { type: "not_found" };
 
+export function getStockQuantityForSale(quantity: number, factor = 1): number {
+  if (!Number.isFinite(quantity) || !Number.isFinite(factor) || quantity < 0 || factor <= 0) return 0;
+  return normalizeQuantity(quantity * factor);
+}
+
 export function normalizeQuantity(quantity: number): number {
   if (!Number.isFinite(quantity)) return 0;
   return Math.round(quantity * 1000) / 1000;
