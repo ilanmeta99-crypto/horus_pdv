@@ -43,7 +43,7 @@ public class ProdutoAB(Connection connection)
         const string sql = """
             SELECT Id, ProductImageUrl, ProductImageName, ProductName, ProductCode, ProductSupplier,
                    ProductCategory, ProductDescription, ProductQnt, ProductUnitPrice, ProductSalePrice,
-                   TotalPriceOnProduct, UnitType, ExpirationMode, ManufactureDate, ShelfLifeDays, ExpirationDate
+                   TotalPriceOnProduct, UnitType, PackageName, PackageFactor, PackageSalePrice, CaseName, CaseFactor, CaseSalePrice, ExpirationMode, ManufactureDate, ShelfLifeDays, ExpirationDate
             FROM Produtos
             WHERE Id = @Id AND CompanyId = @CompanyId;
             """;
@@ -73,7 +73,7 @@ public class ProdutoAB(Connection connection)
         var sql = $"""
             SELECT Id, ProductImageUrl, ProductImageName, ProductName, ProductCode, ProductSupplier,
                    ProductCategory, ProductDescription, ProductQnt, ProductUnitPrice, ProductSalePrice,
-                   TotalPriceOnProduct, UnitType, ExpirationMode, ManufactureDate, ShelfLifeDays, ExpirationDate
+                   TotalPriceOnProduct, UnitType, PackageName, PackageFactor, PackageSalePrice, CaseName, CaseFactor, CaseSalePrice, ExpirationMode, ManufactureDate, ShelfLifeDays, ExpirationDate
             FROM Produtos
             WHERE CompanyId = @CompanyId
               AND ProductCode IN ({string.Join(", ", paramNames)});
