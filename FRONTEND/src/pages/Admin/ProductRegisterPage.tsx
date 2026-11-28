@@ -572,7 +572,7 @@ export default function ProductRegisterPage() {
     async (options?: { keepOpen?: boolean }) => {
       if (!validateForm()) return;
 
-      const payload: ProductFormData = {
+      const payload = {
         productImageUrl: form.productImageUrl,
         productImageName: form.productImageName,
         productName: form.productName.trim(),
