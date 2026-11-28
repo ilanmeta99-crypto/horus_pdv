@@ -188,6 +188,7 @@ export default function SalesStartPage({
   const [showProductOptions, setShowProductOptions] = useState(false);
   const [highlightedProductIndex, setHighlightedProductIndex] = useState(0);
   const [quantityInput, setQuantityInput] = useState("1");
+  const [saleUnit, setSaleUnit] = useState<"UNIT" | "PACKAGE" | "CASE">("UNIT");
   const [unitPriceInput, setUnitPriceInput] = useState("");
   const [cart, setCart] = useState<PdvCartItem[]>(readPendingCart);
   const [lastScannedItemId, setLastScannedItemId] = useState<string | null>(() => {
@@ -360,6 +361,12 @@ export default function SalesStartPage({
           code: item.productCode,
           stock: Number(String(item.productQnt || "0").replace(",", ".")),
           salePrice: parseMoneyBr(item.productSalePrice || "0"),
+          packageName: item.packageName,
+          packageFactor: item.packageFactor,
+          packageSalePrice: item.packageSalePrice ? parseMoneyBr(item.packageSalePrice) : undefined,
+          caseName: item.caseName,
+          caseFactor: item.caseFactor,
+          caseSalePrice: item.caseSalePrice ? parseMoneyBr(item.caseSalePrice) : undefined,
           unitCost: parseMoneyBr(item.productUnitPrice || "0"),
           imageUrl: item.productImageUrl,
           unitType: item.unitType,
@@ -691,11 +698,14 @@ export default function SalesStartPage({
 
   const addProductToCart = useCallback(
     (product: PdvProduct, qty: number, customUnitPrice?: number): boolean => {
+      const selectedFactor = saleUnit === "PACKAGE" ? product.packageFactor ?? 1 : saleUnit === "CASE" ? product.caseFactor ?? 1 : 1;
+      const selectedPrice = saleUnit === "PACKAGE" ? product.packageSalePrice ?? 0 : saleUnit === "CASE" ? product.caseSalePrice ?? 0 : product.salePrice;
+      const selectedLabel = saleUnit === "PACKAGE" ? product.packageName ?? "Pacote" : saleUnit === "CASE" ? product.caseName ?? "Fardo" : (product.unitType === "KG" ? "KG" : "Unidade");
       const requestedPrice =
         customUnitPrice !== undefined && customUnitPrice > 0
           ? Math.round(customUnitPrice * 100) / 100
-          : product.salePrice > 0
-            ? product.salePrice
+          : selectedPrice > 0
+            ? selectedPrice
             : 0;
 
       if (requestedPrice <= 0) {
@@ -712,13 +722,13 @@ export default function SalesStartPage({
       }
 
       const isCustomPrice =
-        product.salePrice <= 0 || Math.abs(requestedPrice - product.salePrice) >= 0.005;
+        selectedPrice <= 0 || Math.abs(requestedPrice - selectedPrice) >= 0.005;
 
       const liquidationPrice = getLiquidationCostPrice(product);
       const isLiquidationAtCost =
         liquidationPrice !== undefined && Math.abs(requestedPrice - liquidationPrice) < 0.005;
 
-      if (isCustomPrice && product.salePrice > 0 && !canOverridePrice && !isLiquidationAtCost) {
+      if (isCustomPrice && selectedPrice > 0 && !canOverridePrice && !isLiquidationAtCost) {
         setUnitPriceInput("");
         Toast.error(
           `"${product.name}" tem preço cadastrado. Somente administrador ou gerente pode alterar o preço no caixa.`,
@@ -730,17 +740,19 @@ export default function SalesStartPage({
       const existing = cart.find(
         (item) =>
           item.id === product.id &&
+          (item.saleUnit ?? "UNIT") === saleUnit &&
           item.itemTotalOverride === undefined &&
           Math.abs(item.unitPrice - requestedPrice) < 0.005,
       );
       const qtyInCart = roundQuantity(
-        cart.filter((item) => item.id === product.id).reduce((sum, item) => sum + item.quantity, 0),
+        cart.filter((item) => item.id === product.id).reduce((sum, item) => sum + item.quantity * (item.stockFactor ?? 1), 0),
       );
-      if (qty > product.stock) {
+      const requestedStock = qty * selectedFactor;
+      if (requestedStock > product.stock) {
         Toast.error(`Estoque insuficiente. Disponível: ${formatQuantity(product.stock)}.`);
         return false;
       }
-      if (roundQuantity(qtyInCart + qty) > product.stock) {
+      if (roundQuantity(qtyInCart + requestedStock) > product.stock) {
         Toast.error(`Estoque insuficiente para ${product.name}.`);
         return false;
       }
@@ -753,6 +765,7 @@ export default function SalesStartPage({
         const currentExisting = current.find(
           (item) =>
             item.id === product.id &&
+            (item.saleUnit ?? "UNIT") === saleUnit &&
             item.itemTotalOverride === undefined &&
             Math.abs(item.unitPrice - requestedPrice) < 0.005,
         );
@@ -765,6 +778,9 @@ export default function SalesStartPage({
               code: product.code,
               name: product.name,
               quantity: qty,
+              saleUnit,
+              saleUnitLabel: selectedLabel,
+              stockFactor: selectedFactor,
               unitPrice: requestedPrice,
               unitCost: product.unitCost,
               expirationDate: product.expirationDate,
@@ -1094,6 +1110,7 @@ export default function SalesStartPage({
           productCode: item.code,
           productName: item.name,
           quantity: item.quantity,
+          saleUnit: item.saleUnit ?? "UNIT",
           ...(item.unitPriceOverride !== undefined
             ? { unitPriceOverride: item.unitPriceOverride }
             : {}),
@@ -1542,6 +1559,17 @@ export default function SalesStartPage({
                   )}
                 </div>
               </div>
+
+              {selectedProduct && (selectedProduct.packageName || selectedProduct.caseName) ? (
+                <label className="mb-2.5 block">
+                  <span className="pdv-field-label mb-1 block text-xs font-semibold uppercase">Formato de venda:</span>
+                  <select value={saleUnit} onChange={(event) => setSaleUnit(event.target.value as "UNIT" | "PACKAGE" | "CASE")} className="input-field h-10 w-full text-sm font-semibold">
+                    <option value="UNIT">{selectedProduct.unitType === "KG" ? "KG" : "UNIDADE"} — {formatMoneyBr(selectedProduct.salePrice)}</option>
+                    {selectedProduct.packageName ? <option value="PACKAGE">{selectedProduct.packageName} ({selectedProduct.packageFactor} un.) — {formatMoneyBr(selectedProduct.packageSalePrice ?? 0)}</option> : null}
+                    {selectedProduct.caseName ? <option value="CASE">{selectedProduct.caseName} ({selectedProduct.caseFactor} un.) — {formatMoneyBr(selectedProduct.caseSalePrice ?? 0)}</option> : null}
+                  </select>
+                </label>
+              ) : null}
 
               <label className="mb-2.5 block">
                 <span className="pdv-field-label mb-1 block text-xs font-semibold uppercase">
