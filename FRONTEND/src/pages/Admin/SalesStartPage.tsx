@@ -30,6 +30,7 @@ import {
   formatTotalVolumes,
   getCartLineKey,
   getCartLineTotal,
+  getStockQuantityForSale,
   getLiquidationCostPrice,
   resolveProductSubmission,
   type PdvCartItem,
@@ -747,9 +748,9 @@ export default function SalesStartPage({
           Math.abs(item.unitPrice - requestedPrice) < 0.005,
       );
       const qtyInCart = roundQuantity(
-        cart.filter((item) => item.id === product.id).reduce((sum, item) => sum + item.quantity * (item.stockFactor ?? 1), 0),
+        cart.filter((item) => item.id === product.id).reduce((sum, item) => sum + getStockQuantityForSale(item.quantity, item.stockFactor ?? 1), 0),
       );
-      const requestedStock = qty * selectedFactor;
+      const requestedStock = getStockQuantityForSale(qty, selectedFactor);
       if (requestedStock > product.stock) {
         Toast.error(`Estoque insuficiente. Disponível: ${formatQuantity(product.stock)}.`);
         return false;
