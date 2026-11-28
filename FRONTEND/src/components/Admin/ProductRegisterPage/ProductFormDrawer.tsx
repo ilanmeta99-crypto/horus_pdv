@@ -64,6 +64,12 @@ export type ProductFormItem = {
   productSalePrice: string;
   totalPriceOnProduct: string;
   unitType: "UN" | "KG";
+  packageName: string;
+  packageFactor: string;
+  packageSalePrice: string;
+  caseName: string;
+  caseFactor: string;
+  caseSalePrice: string;
   expirationMode: "" | "FIXED_DATE" | "DAYS_FROM_MANUFACTURE";
   manufactureDate: string;
   shelfLifeDays: number | null;
