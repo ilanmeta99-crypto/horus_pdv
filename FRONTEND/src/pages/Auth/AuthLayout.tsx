@@ -24,25 +24,25 @@ export default function AuthLayout({
       <div aria-hidden="true" className="pointer-events-none absolute inset-0">
         <div className="auth-login-glow-secondary absolute -top-20 -left-10 h-52 w-52 rounded-full bg-secondary/25 blur-3xl" />
         <div className="auth-login-glow-accent absolute top-[42%] -right-12 h-56 w-56 rounded-full bg-accent/25 blur-3xl" />
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_12%_18%,rgba(46,191,244,0.16),transparent_45%),radial-gradient(circle_at_90%_80%,rgba(32,171,213,0.14),transparent_48%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_12%_18%,rgba(220,38,38,0.13),transparent_45%),radial-gradient(circle_at_90%_80%,rgba(31,31,31,0.10),transparent_48%)]" />
         <div className="absolute inset-0 opacity-[0.13] [background:linear-gradient(115deg,transparent_0%,transparent_48%,rgba(255,255,255,0.6)_50%,transparent_52%,transparent_100%)] bg-[length:14px_14px]" />
       </div>
 
       <div className="relative z-10 mx-auto flex min-h-[calc(100vh-4rem)] w-full max-w-5xl items-center justify-center">
         <section className="card auth-login-card grid w-full overflow-hidden border-white/45 bg-white/85 backdrop-blur-sm lg:grid-cols-[0.9fr_1.1fr]">
-          <div className="hidden bg-gradient-to-br from-secondary to-accent p-8 text-white lg:flex lg:flex-col lg:justify-between">
+          <div className="hidden bg-gradient-to-br from-[#171717] to-[#c62828] p-8 text-white lg:flex lg:flex-col lg:justify-between">
             <div>
               <p className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-white/80">
                 <ShieldCheck size={13} />
-                Hórus PDV
+                PDV DAB
               </p>
               <h1 className="mt-4 text-3xl font-bold leading-tight">
-                Gestão de vendas com fluxo rápido para operação de balcão.
+                DEPÓSITO ALAN BEBIDAS
               </h1>
             </div>
 
             <p className="text-sm text-white/85">
-              Acesse vendas, clientes, produtos, caixa e relatórios em um único painel.
+              Gestão de vendas, produtos, clientes, estoque e caixa em um único sistema.
             </p>
           </div>
 
