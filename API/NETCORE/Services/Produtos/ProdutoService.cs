@@ -119,6 +119,8 @@ public class ProdutoService(
         }
 
         NormalizeUnitType(request.UnitType);
+        ValidateSalePack(request.PackageName, request.PackageFactor, request.PackageSalePrice, "pacote");
+        ValidateSalePack(request.CaseName, request.CaseFactor, request.CaseSalePrice, "fardo");
 
         if (!string.IsNullOrWhiteSpace(request.ProductUnitPrice))
         {
@@ -253,6 +255,12 @@ public class ProdutoService(
             ProductSalePrice = formattedSalePrice,
             TotalPriceOnProduct = totalPrice,
             UnitType = NormalizeUnitType(request.UnitType),
+            PackageName = (request.PackageName ?? string.Empty).Trim(),
+            PackageFactor = string.IsNullOrWhiteSpace(request.PackageName) ? 1m : request.PackageFactor,
+            PackageSalePrice = FormatOptionalPrice(request.PackageSalePrice),
+            CaseName = (request.CaseName ?? string.Empty).Trim(),
+            CaseFactor = string.IsNullOrWhiteSpace(request.CaseName) ? 1m : request.CaseFactor,
+            CaseSalePrice = FormatOptionalPrice(request.CaseSalePrice),
             ExpirationMode = expiration.ExpirationMode,
             ManufactureDate = expiration.ManufactureDate,
             ShelfLifeDays = expiration.ShelfLifeDays,
@@ -278,6 +286,12 @@ public class ProdutoService(
             ProductSalePrice = source.ProductSalePrice,
             TotalPriceOnProduct = source.TotalPriceOnProduct,
             UnitType = string.IsNullOrWhiteSpace(source.UnitType) ? "UN" : source.UnitType.Trim().ToUpperInvariant(),
+            PackageName = source.PackageName,
+            PackageFactor = source.PackageFactor,
+            PackageSalePrice = source.PackageSalePrice,
+            CaseName = source.CaseName,
+            CaseFactor = source.CaseFactor,
+            CaseSalePrice = source.CaseSalePrice,
             ExpirationMode = source.ExpirationMode,
             ManufactureDate = source.ManufactureDate,
             ShelfLifeDays = source.ShelfLifeDays,
@@ -286,6 +300,18 @@ public class ProdutoService(
             DaysUntilExpiration = evaluation.DaysUntilExpiration
         };
     }
+
+    private static void ValidateSalePack(string? name, decimal factor, string? price, string label)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return;
+        if (name.Trim().Length > 30 || factor <= 1m || decimal.Round(factor, 3) != factor)
+            throw new InvalidOperationException($"Configuração de {label} inválida. Informe nome e fator maior que 1, com até 3 casas decimais.");
+        if (!string.IsNullOrWhiteSpace(price) && (!TryParseDecimal(price, out var parsed) || parsed <= 0m))
+            throw new InvalidOperationException($"Preço de {label} inválido.");
+    }
+
+    private static string FormatOptionalPrice(string? raw)
+        => string.IsNullOrWhiteSpace(raw) ? string.Empty : ParseDecimal(raw).ToString("N2", PtBr);
 
     internal static string NormalizeUnitType(string? unitType)
     {
