@@ -23,7 +23,7 @@ public class HistoricoVendasAB(Connection connection)
         const string sql = """
             SELECT v.SaleNumber, v.CustomerName, v.CustomerCpf, v.PaymentType,
                    v.TotalAmount, v.OperatorName, v.SaleDate,
-                   i.ProductCode, i.ProductName, i.Quantity, i.UnitPrice, i.ItemTotal
+                   i.ProductCode, i.ProductName, i.Quantity, i.UnitPrice, i.ItemTotal, i.SaleUnit
             FROM VendaItens i
             INNER JOIN Vendas v ON v.Id = i.VendaId
             WHERE v.CompanyId = @CompanyId
@@ -149,6 +149,7 @@ public class HistoricoVendasAB(Connection connection)
                     ProductCode = item.ProductCode,
                     ProductName = item.ProductName,
                     Quantity = item.Quantity,
+                    SaleUnit = item.SaleUnit,
                     UnitPrice = item.UnitPrice,
                     ItemTotal = itemTotalFormatted,
                     SaleDate = now.LocalDateTime.ToString("dd/MM/yyyy HH:mm:ss")
@@ -585,6 +586,7 @@ public class HistoricoVendasAB(Connection connection)
         ProductCode = ReadString(reader, "ProductCode"),
         ProductName = ReadString(reader, "ProductName"),
         Quantity = ReadDecimal(reader, "Quantity"),
+        SaleUnit = ReadString(reader, "SaleUnit"),
         UnitPrice = ReadString(reader, "UnitPrice"),
         ItemTotal = ReadString(reader, "ItemTotal"),
         SaleDate = reader.GetDateTimeOffset(reader.GetOrdinal("SaleDate")).LocalDateTime.ToString("dd/MM/yyyy HH:mm:ss")
