@@ -25,6 +25,12 @@ export type ProductDto = {
   productSalePrice: string;
   totalPriceOnProduct: string;
   unitType?: string;
+  packageName?: string;
+  packageFactor?: number;
+  packageSalePrice?: string;
+  caseName?: string;
+  caseFactor?: number;
+  caseSalePrice?: string;
   expirationMode?: string;
   manufactureDate?: string;
   shelfLifeDays?: number | null;
