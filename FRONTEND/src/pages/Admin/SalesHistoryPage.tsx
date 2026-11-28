@@ -82,6 +82,9 @@ export default function SalesHistoryPage() {
   }, [filteredSales, itemsPerPage, safeCurrentPage]);
 
   const getUnitPrice = (sale: SaleHistoryRow) => parseMoneyBr(sale.unitPrice || "0,00");
+  const getSaleUnitLabel = (sale: SaleHistoryRow) =>
+    sale.saleUnit === "PACKAGE" ? "PACOTE(S)" : sale.saleUnit === "CASE" ? "FARDO(S)" : "UN.";
+
   const getItemTotal = (sale: SaleHistoryRow) => {
     const unitPrice = getUnitPrice(sale);
     return parseMoneyBr(sale.itemTotal || "0,00") || unitPrice * sale.quantity;
@@ -215,7 +218,7 @@ export default function SalesHistoryPage() {
                       {sale.productName}
                     </span>
                   </td>
-                  <td className="px-3 py-3 text-center tabular-nums">{sale.quantity}</td>
+                  <td className="px-3 py-3 text-center tabular-nums">{sale.quantity} {getSaleUnitLabel(sale)}</td>
                   <td className="px-3 py-3 text-right font-medium text-text-primary">
                     R$ {formatMoneyBr(getUnitPrice(sale))}
                   </td>
