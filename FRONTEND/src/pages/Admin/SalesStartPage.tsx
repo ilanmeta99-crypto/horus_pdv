@@ -727,7 +727,7 @@ export default function SalesStartPage({
       const isCustomPrice =
         selectedPrice <= 0 || Math.abs(requestedPrice - selectedPrice) >= 0.005;
 
-      const liquidationPrice = getLiquidationCostPrice(product);
+      const liquidationPrice = saleUnit === "UNIT" ? getLiquidationCostPrice(product) : undefined;
       const isLiquidationAtCost =
         liquidationPrice !== undefined && Math.abs(requestedPrice - liquidationPrice) < 0.005;
 
