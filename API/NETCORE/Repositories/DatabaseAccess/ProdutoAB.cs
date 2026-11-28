@@ -19,7 +19,7 @@ public class ProdutoAB(Connection connection)
         const string sql = """
             SELECT Id, ProductImageUrl, ProductImageName, ProductName, ProductCode, ProductSupplier,
                    ProductCategory, ProductDescription, ProductQnt, ProductUnitPrice, ProductSalePrice,
-                   TotalPriceOnProduct, UnitType, ExpirationMode, ManufactureDate, ShelfLifeDays, ExpirationDate
+                   TotalPriceOnProduct, UnitType, PackageName, PackageFactor, PackageSalePrice, CaseName, CaseFactor, CaseSalePrice, ExpirationMode, ManufactureDate, ShelfLifeDays, ExpirationDate
             FROM Produtos
             WHERE CompanyId = @CompanyId
             ORDER BY ProductName;
@@ -117,6 +117,12 @@ public class ProdutoAB(Connection connection)
                        ProductSalePrice = @ProductSalePrice,
                        TotalPriceOnProduct = @TotalPriceOnProduct,
                        UnitType = @UnitType,
+                       PackageName = @PackageName,
+                       PackageFactor = @PackageFactor,
+                       PackageSalePrice = @PackageSalePrice,
+                       CaseName = @CaseName,
+                       CaseFactor = @CaseFactor,
+                       CaseSalePrice = @CaseSalePrice,
                        ExpirationMode = @ExpirationMode,
                        ManufactureDate = @ManufactureDate,
                        ShelfLifeDays = @ShelfLifeDays,
@@ -128,11 +134,11 @@ public class ProdutoAB(Connection connection)
                 INSERT INTO Produtos
                     (Id, CompanyId, ProductImageUrl, ProductImageName, ProductName, ProductCode, ProductSupplier,
                      ProductCategory, SupplierId, ProductDescription, ProductQnt, ProductUnitPrice, ProductSalePrice,
-                     TotalPriceOnProduct, UnitType, ExpirationMode, ManufactureDate, ShelfLifeDays, ExpirationDate)
+                     TotalPriceOnProduct, UnitType, PackageName, PackageFactor, PackageSalePrice, CaseName, CaseFactor, CaseSalePrice, ExpirationMode, ManufactureDate, ShelfLifeDays, ExpirationDate)
                 VALUES
                     (@Id, @CompanyId, @ProductImageUrl, @ProductImageName, @ProductName, @ProductCode, @ProductSupplier,
                      @ProductCategory, @SupplierId, @ProductDescription, @ProductQnt, @ProductUnitPrice, @ProductSalePrice,
-                     @TotalPriceOnProduct, @UnitType, @ExpirationMode, @ManufactureDate, @ShelfLifeDays, @ExpirationDate);
+                     @TotalPriceOnProduct, @UnitType, @PackageName, @PackageFactor, @PackageSalePrice, @CaseName, @CaseFactor, @CaseSalePrice, @ExpirationMode, @ManufactureDate, @ShelfLifeDays, @ExpirationDate);
             END;
             """;
 
@@ -275,6 +281,12 @@ public class ProdutoAB(Connection connection)
         command.Parameters.AddWithValue("@ProductSalePrice", product.ProductSalePrice);
         command.Parameters.AddWithValue("@TotalPriceOnProduct", product.TotalPriceOnProduct);
         command.Parameters.AddWithValue("@UnitType", unitType);
+        command.Parameters.AddWithValue("@PackageName", product.PackageName ?? string.Empty);
+        command.Parameters.AddWithValue("@PackageFactor", product.PackageFactor <= 1m ? 1m : product.PackageFactor);
+        command.Parameters.AddWithValue("@PackageSalePrice", product.PackageSalePrice ?? string.Empty);
+        command.Parameters.AddWithValue("@CaseName", product.CaseName ?? string.Empty);
+        command.Parameters.AddWithValue("@CaseFactor", product.CaseFactor <= 1m ? 1m : product.CaseFactor);
+        command.Parameters.AddWithValue("@CaseSalePrice", product.CaseSalePrice ?? string.Empty);
         command.Parameters.AddWithValue("@ExpirationMode", product.ExpirationMode ?? string.Empty);
 
         var mfgParam = command.Parameters.Add("@ManufactureDate", SqlDbType.Date);
@@ -302,6 +314,12 @@ public class ProdutoAB(Connection connection)
         ProductSalePrice = ReadString(source, "ProductSalePrice"),
         TotalPriceOnProduct = ReadString(source, "TotalPriceOnProduct"),
         UnitType = ReadUnitType(source),
+        PackageName = ReadString(source, "PackageName"),
+        PackageFactor = ReadDecimal(source, "PackageFactor"),
+        PackageSalePrice = ReadString(source, "PackageSalePrice"),
+        CaseName = ReadString(source, "CaseName"),
+        CaseFactor = ReadDecimal(source, "CaseFactor"),
+        CaseSalePrice = ReadString(source, "CaseSalePrice"),
         ExpirationMode = ReadString(source, "ExpirationMode"),
         ManufactureDate = ReadIsoDate(source, "ManufactureDate"),
         ShelfLifeDays = ReadNullableInt(source, "ShelfLifeDays"),
