@@ -23,7 +23,7 @@ public class HistoricoVendasAB(Connection connection)
         const string sql = """
             SELECT v.SaleNumber, v.CustomerName, v.CustomerCpf, v.PaymentType,
                    v.TotalAmount, v.OperatorName, v.SaleDate,
-                   i.ProductCode, i.ProductName, i.Quantity, i.UnitPrice, i.ItemTotal
+                   i.ProductCode, i.ProductName, i.Quantity, i.UnitPrice, i.ItemTotal, i.SaleUnit
             FROM VendaItens i
             INNER JOIN Vendas v ON v.Id = i.VendaId
             WHERE v.CompanyId = @CompanyId
@@ -118,9 +118,9 @@ public class HistoricoVendasAB(Connection connection)
                 await using var itemCommand = new SqlCommand(
                     """
                     INSERT INTO VendaItens
-                        (Id, VendaId, ProductCode, ProductName, Quantity, UnitPrice, UnitCostPrice, ItemTotal)
+                        (Id, VendaId, ProductCode, ProductName, Quantity, UnitPrice, UnitCostPrice, ItemTotal, SaleUnit)
                     VALUES
-                        (@Id, @VendaId, @ProductCode, @ProductName, @Quantity, @UnitPrice, @UnitCostPrice, @ItemTotal);
+                        (@Id, @VendaId, @ProductCode, @ProductName, @Quantity, @UnitPrice, @UnitCostPrice, @ItemTotal, @SaleUnit);
                     """,
                     db,
                     transaction);
@@ -135,6 +135,7 @@ public class HistoricoVendasAB(Connection connection)
                 itemCommand.Parameters.AddWithValue("@UnitPrice", item.UnitPrice);
                 itemCommand.Parameters.AddWithValue("@UnitCostPrice", string.IsNullOrWhiteSpace(item.UnitCostPrice) ? "0,00" : item.UnitCostPrice);
                 itemCommand.Parameters.AddWithValue("@ItemTotal", itemTotalFormatted);
+                itemCommand.Parameters.AddWithValue("@SaleUnit", item.SaleUnit);
                 await itemCommand.ExecuteNonQueryAsync();
 
                 rows.Add(new VendaHistoricoAD
@@ -148,6 +149,7 @@ public class HistoricoVendasAB(Connection connection)
                     ProductCode = item.ProductCode,
                     ProductName = item.ProductName,
                     Quantity = item.Quantity,
+                    SaleUnit = item.SaleUnit,
                     UnitPrice = item.UnitPrice,
                     ItemTotal = itemTotalFormatted,
                     SaleDate = now.LocalDateTime.ToString("dd/MM/yyyy HH:mm:ss")
@@ -324,6 +326,10 @@ public class HistoricoVendasAB(Connection connection)
             {
                 throw new InvalidOperationException("Quantidade da venda deve ser maior que zero e ter no máximo 3 casas decimais.");
             }
+            if (!new[] { "UNIT", "PACKAGE", "CASE" }.Contains((rawItem.SaleUnit ?? "UNIT").Trim().ToUpperInvariant()))
+            {
+                throw new InvalidOperationException("Formato de venda inválido.");
+            }
 
             if (rawItem.UnitPriceOverride is { } unitOverrideVal &&
                 (unitOverrideVal <= 0m || decimal.Round(unitOverrideVal, 2) != unitOverrideVal))
@@ -346,11 +352,12 @@ public class HistoricoVendasAB(Connection connection)
         foreach (var group in groupedRequests)
         {
             var productCode = group.Key;
-            var totalQuantity = Math.Round(group.Sum(item => item.Quantity), 3, MidpointRounding.AwayFromZero);
+            var totalQuantity = 0m;
 
             await using var select = new SqlCommand(
                 """
                 SELECT Id, ProductName, ProductQnt, ProductUnitPrice, ProductSalePrice,
+                       PackageName, PackageFactor, PackageSalePrice, CaseName, CaseFactor, CaseSalePrice,
                        CONVERT(NVARCHAR(10), ExpirationDate, 23) AS ExpirationDate
                 FROM Produtos WITH (UPDLOCK, ROWLOCK)
                 WHERE CompanyId = @CompanyId AND ProductCode = @ProductCode;
@@ -373,24 +380,51 @@ public class HistoricoVendasAB(Connection connection)
             var effectiveUnitPriceText = string.IsNullOrWhiteSpace(salePrice) ? unitPrice : salePrice;
             var unitCostPriceText = string.IsNullOrWhiteSpace(unitPrice) ? "0,00" : unitPrice;
             var expirationDate = ReadString(reader, "ExpirationDate");
+            var packageName = ReadString(reader, "PackageName");
+            var packageFactor = ReadDecimal(reader, "PackageFactor");
+            var packagePriceText = ReadString(reader, "PackageSalePrice");
+            var caseName = ReadString(reader, "CaseName");
+            var caseFactor = ReadDecimal(reader, "CaseFactor");
+            var casePriceText = ReadString(reader, "CaseSalePrice");
             await reader.CloseAsync();
 
-            var serverUnitPrice = ParseMoney(effectiveUnitPriceText);
+            var resolvedSaleLines = group.Select(rawItem =>
+            {
+                var saleUnit = (rawItem.SaleUnit ?? "UNIT").Trim().ToUpperInvariant();
+                var factor = saleUnit switch
+                {
+                    "UNIT" => 1m,
+                    "PACKAGE" when !string.IsNullOrWhiteSpace(packageName) && packageFactor > 1m => packageFactor,
+                    "CASE" when !string.IsNullOrWhiteSpace(caseName) && caseFactor > 1m => caseFactor,
+                    _ => throw new InvalidOperationException($"Formato de venda '{saleUnit}' não configurado para {productName}.")
+                };
+                var priceText = saleUnit switch
+                {
+                    "PACKAGE" => packagePriceText,
+                    "CASE" => casePriceText,
+                    _ => effectiveUnitPriceText
+                };
+                if (string.IsNullOrWhiteSpace(priceText) && rawItem.UnitPriceOverride is null && rawItem.ItemTotalOverride is null)
+                    throw new InvalidOperationException($"Cadastre o preço do formato selecionado para {productName}.");
+                return new { Item = rawItem, Factor = factor, ServerPrice = ParseMoney(string.IsNullOrWhiteSpace(priceText) ? effectiveUnitPriceText : priceText) };
+            }).ToList();
+            totalQuantity = Math.Round(resolvedSaleLines.Sum(line => line.Item.Quantity * line.Factor), 3, MidpointRounding.AwayFromZero);
             var liquidationCostPrice = ResolveLiquidationCostPrice(unitCostPriceText, expirationDate);
-            var resolvedLines = group
-                .Select(rawItem =>
+            var resolvedLines = resolvedSaleLines
+                .Select(line =>
                 {
                     var pricing = ResolveSaleLinePricing(
-                        serverUnitPrice,
-                        rawItem.Quantity,
-                        rawItem.UnitPriceOverride,
-                        rawItem.ItemTotalOverride,
+                        line.ServerPrice,
+                        line.Item.Quantity,
+                        line.Item.UnitPriceOverride,
+                        line.Item.ItemTotalOverride,
                         productName,
                         canOverrideFixedPrice,
-                        liquidationCostPrice);
+                        (line.Item.SaleUnit ?? "UNIT").Trim().Equals("UNIT", StringComparison.OrdinalIgnoreCase) ? liquidationCostPrice : null);
                     return new
                     {
-                        rawItem.Quantity,
+                        Quantity = line.Item.Quantity,
+                        SaleUnit = (line.Item.SaleUnit ?? "UNIT").Trim().ToUpperInvariant(),
                         pricing.EffectiveUnitPrice,
                         pricing.FinalItemTotal
                     };
@@ -423,7 +457,7 @@ public class HistoricoVendasAB(Connection connection)
             await update.ExecuteNonQueryAsync();
 
             // Agrupa linhas com o mesmo preço unitário, preservando preços avulsos distintos (ex.: fatias de tamanhos diferentes).
-            foreach (var priceGroup in resolvedLines.GroupBy(line => line.EffectiveUnitPrice))
+            foreach (var priceGroup in resolvedLines.GroupBy(line => new { line.EffectiveUnitPrice, line.SaleUnit }))
             {
                 var lineQuantity = Math.Round(priceGroup.Sum(line => line.Quantity), 3, MidpointRounding.AwayFromZero);
                 var lineTotal = Math.Round(priceGroup.Sum(line => line.FinalItemTotal), 2, MidpointRounding.AwayFromZero);
@@ -431,7 +465,8 @@ public class HistoricoVendasAB(Connection connection)
                 {
                     ProductCode = productCode,
                     ProductName = productName,
-                    UnitPrice = priceGroup.Key.ToString("N2", PtBr),
+                    UnitPrice = priceGroup.Key.EffectiveUnitPrice.ToString("N2", PtBr),
+                    SaleUnit = priceGroup.Key.SaleUnit,
                     UnitCostPrice = unitCostPriceText,
                     Quantity = lineQuantity,
                     FinalItemTotal = lineTotal
@@ -551,6 +586,7 @@ public class HistoricoVendasAB(Connection connection)
         ProductCode = ReadString(reader, "ProductCode"),
         ProductName = ReadString(reader, "ProductName"),
         Quantity = ReadDecimal(reader, "Quantity"),
+        SaleUnit = ReadString(reader, "SaleUnit"),
         UnitPrice = ReadString(reader, "UnitPrice"),
         ItemTotal = ReadString(reader, "ItemTotal"),
         SaleDate = reader.GetDateTimeOffset(reader.GetOrdinal("SaleDate")).LocalDateTime.ToString("dd/MM/yyyy HH:mm:ss")
@@ -611,6 +647,7 @@ public class HistoricoVendasAB(Connection connection)
         public string ProductName { get; set; } = string.Empty;
         public string UnitPrice { get; set; } = string.Empty;
         public string UnitCostPrice { get; set; } = "0,00";
+        public string SaleUnit { get; set; } = "UNIT";
         public decimal Quantity { get; set; }
         public decimal FinalItemTotal { get; set; }
     }

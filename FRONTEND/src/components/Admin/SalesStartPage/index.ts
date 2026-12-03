@@ -14,6 +14,7 @@ export {
   getCartLineKey,
   getCartLineTotal,
   getLiquidationCostPrice,
+  getStockQuantityForSale,
   normalizeQuantity,
   resolveProductSubmission,
   type PdvCartItem,

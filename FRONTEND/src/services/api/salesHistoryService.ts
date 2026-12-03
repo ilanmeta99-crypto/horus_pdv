@@ -18,6 +18,7 @@ export type SaleHistoryDto = {
   productCode: string;
   productName: string;
   quantity: number;
+  saleUnit?: "UNIT" | "PACKAGE" | "CASE";
   unitPrice: string;
   itemTotal: string;
   saleDate: string;
@@ -35,6 +36,7 @@ export type RegisterSalePayload = {
     productCode: string;
     productName: string;
     quantity: number;
+    saleUnit?: "UNIT" | "PACKAGE" | "CASE";
     unitPriceOverride?: number;
     itemTotalOverride?: number;
   }>;

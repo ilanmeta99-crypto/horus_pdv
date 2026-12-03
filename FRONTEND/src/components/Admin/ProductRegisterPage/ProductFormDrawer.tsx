@@ -64,6 +64,12 @@ export type ProductFormItem = {
   productSalePrice: string;
   totalPriceOnProduct: string;
   unitType: "UN" | "KG";
+  packageName: string;
+  packageFactor: string;
+  packageSalePrice: string;
+  caseName: string;
+  caseFactor: string;
+  caseSalePrice: string;
   expirationMode: "" | "FIXED_DATE" | "DAYS_FROM_MANUFACTURE";
   manufactureDate: string;
   shelfLifeDays: number | null;
@@ -960,6 +966,39 @@ export default function ProductFormDrawer({
                   placeholder="0,00"
                 />
               </label>
+            </div>
+
+            <div className="mt-4 border-t border-border-primary pt-4">
+              <h5 className="text-sm font-semibold text-text-secondary">Venda por pacote e fardo</h5>
+              <p className="mt-1 text-xs text-text-tertiary">
+                O estoque continua controlado em unidades. Configure quantas unidades existem em cada embalagem e o preço de venda dela.
+              </p>
+              <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                <label className="block">
+                  <span className="mb-1 block text-sm text-text-secondary">Nome do pacote</span>
+                  <input value={value.packageName} onChange={(event) => setField("packageName", event.target.value)} className="input-field w-full" placeholder="Ex.: Pack c/ 6" maxLength={30} />
+                </label>
+                <label className="block">
+                  <span className="mb-1 block text-sm text-text-secondary">Unidades no pacote</span>
+                  <input value={value.packageFactor} onChange={(event) => setField("packageFactor", sanitizeDecimalInput(event.target.value, 3).slice(0, 12))} inputMode="decimal" className="input-field w-full" placeholder="Ex.: 6" />
+                </label>
+                <label className="block">
+                  <span className="mb-1 block text-sm text-text-secondary">Preço do pacote</span>
+                  <input value={value.packageSalePrice} readOnly={pricesLocked} title={lockedPriceTitle} onChange={(event) => setField("packageSalePrice", maskMoneyBr(event.target.value))} inputMode="numeric" className="input-field w-full" placeholder="0,00" />
+                </label>
+                <label className="block">
+                  <span className="mb-1 block text-sm text-text-secondary">Nome do fardo</span>
+                  <input value={value.caseName} onChange={(event) => setField("caseName", event.target.value)} className="input-field w-full" placeholder="Ex.: Fardo c/ 24" maxLength={30} />
+                </label>
+                <label className="block">
+                  <span className="mb-1 block text-sm text-text-secondary">Unidades no fardo</span>
+                  <input value={value.caseFactor} onChange={(event) => setField("caseFactor", sanitizeDecimalInput(event.target.value, 3).slice(0, 12))} inputMode="decimal" className="input-field w-full" placeholder="Ex.: 24" />
+                </label>
+                <label className="block">
+                  <span className="mb-1 block text-sm text-text-secondary">Preço do fardo</span>
+                  <input value={value.caseSalePrice} readOnly={pricesLocked} title={lockedPriceTitle} onChange={(event) => setField("caseSalePrice", maskMoneyBr(event.target.value))} inputMode="numeric" className="input-field w-full" placeholder="0,00" />
+                </label>
+              </div>
             </div>
 
             {pricesLocked ? (

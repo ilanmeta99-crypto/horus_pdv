@@ -43,6 +43,7 @@ export default function CartItemsTable({
           const canApplyCost =
             Boolean(onApplyCostPrice) &&
             isExpiringAlert &&
+            (item.saleUnit === undefined || item.saleUnit === "UNIT") &&
             typeof item.unitCost === "number" &&
             item.unitCost > 0 &&
             item.itemTotalOverride === undefined &&
@@ -97,7 +98,7 @@ export default function CartItemsTable({
               <div className="mt-2.5 grid grid-cols-3 gap-2 text-sm pdv-tabular">
                 <div>
                   <p className="text-xs text-text-secondary">Qtd</p>
-                  <p className="font-bold text-accent">{formatQuantity(item.quantity)}</p>
+                  <p className="font-bold text-accent">{formatQuantity(item.quantity)} {item.saleUnitLabel ?? ""} {item.saleUnitLabel ?? ""}</p>
                 </div>
                 <div>
                   <p className="text-xs text-text-secondary">Vl. Unit</p>

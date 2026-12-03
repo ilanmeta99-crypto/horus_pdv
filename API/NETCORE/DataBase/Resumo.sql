@@ -1,10 +1,10 @@
-IF DB_ID(N'HorusPdv') IS NULL
+IF DB_ID(N'PDVDAB') IS NULL
 BEGIN
-    CREATE DATABASE HorusPdv;
+    CREATE DATABASE PDVDAB;
 END;
 GO
 
-USE HorusPdv;
+USE PDVDAB;
 GO
 
 SET NOCOUNT ON;
@@ -147,7 +147,7 @@ END;
 
 GO
 
-USE HorusPdv;
+USE PDVDAB;
 GO
 
 IF OBJECT_ID(N'Usuarios', N'U') IS NULL
@@ -588,7 +588,10 @@ END;
 
 GO
 
-USE HorusPdv;
+USE PDVDAB;
+
+IF COL_LENGTH(N'VendaItens', N'SaleUnit') IS NULL
+    ALTER TABLE VendaItens ADD SaleUnit NVARCHAR(12) NOT NULL CONSTRAINT DF_VendaItens_SaleUnit DEFAULT N'UNIT';
 
 IF EXISTS (
     SELECT 1
@@ -656,6 +659,19 @@ IF COL_LENGTH(N'Produtos', N'UnitType') IS NULL
 BEGIN
     ALTER TABLE Produtos ADD UnitType NVARCHAR(10) NOT NULL CONSTRAINT DF_Produtos_UnitType DEFAULT N'UN';
 END;
+
+IF COL_LENGTH(N'Produtos', N'PackageName') IS NULL
+    ALTER TABLE Produtos ADD PackageName NVARCHAR(30) NOT NULL CONSTRAINT DF_Produtos_PackageName DEFAULT N'';
+IF COL_LENGTH(N'Produtos', N'PackageFactor') IS NULL
+    ALTER TABLE Produtos ADD PackageFactor DECIMAL(12,3) NOT NULL CONSTRAINT DF_Produtos_PackageFactor DEFAULT 1;
+IF COL_LENGTH(N'Produtos', N'PackageSalePrice') IS NULL
+    ALTER TABLE Produtos ADD PackageSalePrice NVARCHAR(30) NOT NULL CONSTRAINT DF_Produtos_PackageSalePrice DEFAULT N'';
+IF COL_LENGTH(N'Produtos', N'CaseName') IS NULL
+    ALTER TABLE Produtos ADD CaseName NVARCHAR(30) NOT NULL CONSTRAINT DF_Produtos_CaseName DEFAULT N'';
+IF COL_LENGTH(N'Produtos', N'CaseFactor') IS NULL
+    ALTER TABLE Produtos ADD CaseFactor DECIMAL(12,3) NOT NULL CONSTRAINT DF_Produtos_CaseFactor DEFAULT 1;
+IF COL_LENGTH(N'Produtos', N'CaseSalePrice') IS NULL
+    ALTER TABLE Produtos ADD CaseSalePrice NVARCHAR(30) NOT NULL CONSTRAINT DF_Produtos_CaseSalePrice DEFAULT N'';
 
 IF COL_LENGTH(N'Produtos', N'ProductCategory') IS NULL
 BEGIN

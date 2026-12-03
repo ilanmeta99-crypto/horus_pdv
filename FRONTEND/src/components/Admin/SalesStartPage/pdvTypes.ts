@@ -12,6 +12,12 @@ export type PdvProduct = {
   code: string;
   stock: number;
   salePrice: number;
+  packageName?: string;
+  packageFactor?: number;
+  packageSalePrice?: number;
+  caseName?: string;
+  caseFactor?: number;
+  caseSalePrice?: number;
   unitCost?: number;
   imageUrl?: string;
   unitType?: string;
@@ -29,6 +35,9 @@ export type PdvCartItem = {
   code: string;
   name: string;
   quantity: number;
+  saleUnit?: "UNIT" | "PACKAGE" | "CASE";
+  saleUnitLabel?: string;
+  stockFactor?: number;
   unitPrice: number;
   unitCost?: number;
   expirationDate?: string;
@@ -67,6 +76,11 @@ export type ProductSubmissionResolution =
   | { type: "add"; product: PdvProduct }
   | { type: "select_option"; product: PdvProduct }
   | { type: "not_found" };
+
+export function getStockQuantityForSale(quantity: number, factor = 1): number {
+  if (!Number.isFinite(quantity) || !Number.isFinite(factor) || quantity < 0 || factor <= 0) return 0;
+  return normalizeQuantity(quantity * factor);
+}
 
 export function normalizeQuantity(quantity: number): number {
   if (!Number.isFinite(quantity)) return 0;

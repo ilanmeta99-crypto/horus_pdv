@@ -30,6 +30,7 @@ import {
   formatTotalVolumes,
   getCartLineKey,
   getCartLineTotal,
+  getStockQuantityForSale,
   getLiquidationCostPrice,
   resolveProductSubmission,
   type PdvCartItem,
@@ -188,6 +189,7 @@ export default function SalesStartPage({
   const [showProductOptions, setShowProductOptions] = useState(false);
   const [highlightedProductIndex, setHighlightedProductIndex] = useState(0);
   const [quantityInput, setQuantityInput] = useState("1");
+  const [saleUnit, setSaleUnit] = useState<"UNIT" | "PACKAGE" | "CASE">("UNIT");
   const [unitPriceInput, setUnitPriceInput] = useState("");
   const [cart, setCart] = useState<PdvCartItem[]>(readPendingCart);
   const [lastScannedItemId, setLastScannedItemId] = useState<string | null>(() => {
@@ -286,16 +288,17 @@ export default function SalesStartPage({
     return Number.isFinite(parsed) && parsed > 0 ? Math.round(parsed * 100) / 100 : 0;
   }, [parseMoneyBr, unitPriceInput]);
 
-  const priceLocked = !canOverridePrice && Boolean(selectedProduct && selectedProduct.salePrice > 0);
-  const selectedLiquidationPrice = selectedProduct ? getLiquidationCostPrice(selectedProduct) : undefined;
+  const selectedFormatPrice = !selectedProduct ? 0 : saleUnit === "PACKAGE" ? selectedProduct.packageSalePrice ?? 0 : saleUnit === "CASE" ? selectedProduct.caseSalePrice ?? 0 : selectedProduct.salePrice;
+  const priceLocked = !canOverridePrice && Boolean(selectedProduct && selectedFormatPrice > 0);
+  const selectedLiquidationPrice = selectedProduct && saleUnit === "UNIT" ? getLiquidationCostPrice(selectedProduct) : undefined;
   const showsLiquidationPrice =
     selectedLiquidationPrice !== undefined &&
     Math.abs(parsedCustomUnitPrice - selectedLiquidationPrice) < 0.005;
 
   const activeUnitPrice = useMemo(() => {
     if (parsedCustomUnitPrice > 0) return parsedCustomUnitPrice;
-    return selectedProduct && selectedProduct.salePrice > 0 ? selectedProduct.salePrice : 0;
-  }, [parsedCustomUnitPrice, selectedProduct]);
+    return selectedFormatPrice > 0 ? selectedFormatPrice : 0;
+  }, [parsedCustomUnitPrice, selectedFormatPrice]);
 
   const filteredProducts = useMemo(() => {
     const byCategory =
@@ -360,6 +363,12 @@ export default function SalesStartPage({
           code: item.productCode,
           stock: Number(String(item.productQnt || "0").replace(",", ".")),
           salePrice: parseMoneyBr(item.productSalePrice || "0"),
+          packageName: item.packageName,
+          packageFactor: item.packageFactor,
+          packageSalePrice: item.packageSalePrice ? parseMoneyBr(item.packageSalePrice) : undefined,
+          caseName: item.caseName,
+          caseFactor: item.caseFactor,
+          caseSalePrice: item.caseSalePrice ? parseMoneyBr(item.caseSalePrice) : undefined,
           unitCost: parseMoneyBr(item.productUnitPrice || "0"),
           imageUrl: item.productImageUrl,
           unitType: item.unitType,
@@ -554,7 +563,7 @@ export default function SalesStartPage({
     return {
       updatedAt: 0,
       status: cart.length > 0 ? "active" : displayStatus,
-      companyName: company?.fantasyName || "Hórus PDV",
+      companyName: company?.fantasyName || "DEPÓSITO ALAN BEBIDAS",
       operatorName,
       cashCanSell,
       highVisibility: highVisibilityEnabled,
@@ -685,17 +694,21 @@ export default function SalesStartPage({
     setProductSearch("");
     setShowProductOptions(false);
     setQuantityInput("1");
+    setSaleUnit("UNIT");
     setUnitPriceInput("");
     productInputRef.current?.focus();
   }, []);
 
   const addProductToCart = useCallback(
     (product: PdvProduct, qty: number, customUnitPrice?: number): boolean => {
+      const selectedFactor = saleUnit === "PACKAGE" ? product.packageFactor ?? 1 : saleUnit === "CASE" ? product.caseFactor ?? 1 : 1;
+      const selectedPrice = saleUnit === "PACKAGE" ? product.packageSalePrice ?? 0 : saleUnit === "CASE" ? product.caseSalePrice ?? 0 : product.salePrice;
+      const selectedLabel = saleUnit === "PACKAGE" ? product.packageName ?? "Pacote" : saleUnit === "CASE" ? product.caseName ?? "Fardo" : (product.unitType === "KG" ? "KG" : "Unidade");
       const requestedPrice =
         customUnitPrice !== undefined && customUnitPrice > 0
           ? Math.round(customUnitPrice * 100) / 100
-          : product.salePrice > 0
-            ? product.salePrice
+          : selectedPrice > 0
+            ? selectedPrice
             : 0;
 
       if (requestedPrice <= 0) {
@@ -712,13 +725,13 @@ export default function SalesStartPage({
       }
 
       const isCustomPrice =
-        product.salePrice <= 0 || Math.abs(requestedPrice - product.salePrice) >= 0.005;
+        selectedPrice <= 0 || Math.abs(requestedPrice - selectedPrice) >= 0.005;
 
-      const liquidationPrice = getLiquidationCostPrice(product);
+      const liquidationPrice = saleUnit === "UNIT" ? getLiquidationCostPrice(product) : undefined;
       const isLiquidationAtCost =
         liquidationPrice !== undefined && Math.abs(requestedPrice - liquidationPrice) < 0.005;
 
-      if (isCustomPrice && product.salePrice > 0 && !canOverridePrice && !isLiquidationAtCost) {
+      if (isCustomPrice && selectedPrice > 0 && !canOverridePrice && !isLiquidationAtCost) {
         setUnitPriceInput("");
         Toast.error(
           `"${product.name}" tem preço cadastrado. Somente administrador ou gerente pode alterar o preço no caixa.`,
@@ -730,17 +743,19 @@ export default function SalesStartPage({
       const existing = cart.find(
         (item) =>
           item.id === product.id &&
+          (item.saleUnit ?? "UNIT") === saleUnit &&
           item.itemTotalOverride === undefined &&
           Math.abs(item.unitPrice - requestedPrice) < 0.005,
       );
       const qtyInCart = roundQuantity(
-        cart.filter((item) => item.id === product.id).reduce((sum, item) => sum + item.quantity, 0),
+        cart.filter((item) => item.id === product.id).reduce((sum, item) => sum + getStockQuantityForSale(item.quantity, item.stockFactor ?? 1), 0),
       );
-      if (qty > product.stock) {
+      const requestedStock = getStockQuantityForSale(qty, selectedFactor);
+      if (requestedStock > product.stock) {
         Toast.error(`Estoque insuficiente. Disponível: ${formatQuantity(product.stock)}.`);
         return false;
       }
-      if (roundQuantity(qtyInCart + qty) > product.stock) {
+      if (roundQuantity(qtyInCart + requestedStock) > product.stock) {
         Toast.error(`Estoque insuficiente para ${product.name}.`);
         return false;
       }
@@ -753,6 +768,7 @@ export default function SalesStartPage({
         const currentExisting = current.find(
           (item) =>
             item.id === product.id &&
+            (item.saleUnit ?? "UNIT") === saleUnit &&
             item.itemTotalOverride === undefined &&
             Math.abs(item.unitPrice - requestedPrice) < 0.005,
         );
@@ -765,6 +781,9 @@ export default function SalesStartPage({
               code: product.code,
               name: product.name,
               quantity: qty,
+              saleUnit,
+              saleUnitLabel: selectedLabel,
+              stockFactor: selectedFactor,
               unitPrice: requestedPrice,
               unitCost: product.unitCost,
               expirationDate: product.expirationDate,
@@ -800,7 +819,7 @@ export default function SalesStartPage({
       }
       return true;
     },
-    [canOverridePrice, cart, finishProductEntry, formatMoneyBr],
+    [canOverridePrice, cart, finishProductEntry, formatMoneyBr, saleUnit],
   );
 
   /** Etiqueta EAN-13 de balança (prefixo 2): adiciona uma linha com peso e total da etiqueta. */
@@ -1012,7 +1031,7 @@ export default function SalesStartPage({
       const result = await paymentChargeService.create({
         method: "PIX",
         amountCents: Math.round(subtotal * 100),
-        description: `Venda ${company?.fantasyName || "Hórus PDV"}`.slice(0, 120),
+        description: `Venda ${company?.fantasyName || "DEPÓSITO ALAN BEBIDAS"}`.slice(0, 120),
         payerName: "Consumidor",
         payerDocument: cpfNota,
       });
@@ -1094,6 +1113,7 @@ export default function SalesStartPage({
           productCode: item.code,
           productName: item.name,
           quantity: item.quantity,
+          saleUnit: item.saleUnit ?? "UNIT",
           ...(item.unitPriceOverride !== undefined
             ? { unitPriceOverride: item.unitPriceOverride }
             : {}),
@@ -1320,7 +1340,7 @@ export default function SalesStartPage({
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h1 className="pdv-header-title font-display text-2xl font-bold italic leading-none md:text-4xl">
-                  Hórus PDV
+                  PDV DAB
                 </h1>
                 <p className="pdv-header-subtitle text-sm italic leading-none md:text-lg">
                   Frente de Caixa
@@ -1543,6 +1563,17 @@ export default function SalesStartPage({
                 </div>
               </div>
 
+              {selectedProduct && (selectedProduct.packageName || selectedProduct.caseName) ? (
+                <label className="mb-2.5 block">
+                  <span className="pdv-field-label mb-1 block text-xs font-semibold uppercase">Formato de venda:</span>
+                  <select value={saleUnit} onChange={(event) => setSaleUnit(event.target.value as "UNIT" | "PACKAGE" | "CASE")} className="input-field h-10 w-full text-sm font-semibold">
+                    <option value="UNIT">{selectedProduct.unitType === "KG" ? "KG" : "UNIDADE"} — {formatMoneyBr(selectedProduct.salePrice)}</option>
+                    {selectedProduct.packageName ? <option value="PACKAGE">{selectedProduct.packageName} ({selectedProduct.packageFactor} un.) — {formatMoneyBr(selectedProduct.packageSalePrice ?? 0)}</option> : null}
+                    {selectedProduct.caseName ? <option value="CASE">{selectedProduct.caseName} ({selectedProduct.caseFactor} un.) — {formatMoneyBr(selectedProduct.caseSalePrice ?? 0)}</option> : null}
+                  </select>
+                </label>
+              ) : null}
+
               <label className="mb-2.5 block">
                 <span className="pdv-field-label mb-1 block text-xs font-semibold uppercase">
                   Quantidade (volume):
@@ -1571,7 +1602,7 @@ export default function SalesStartPage({
               <label className="mb-2.5 block">
                 <span className="pdv-field-label mb-1 flex items-center justify-between gap-2 text-xs font-semibold uppercase">
                   <span>Preço unitário (F6):</span>
-                  {selectedProduct && selectedProduct.salePrice <= 0 ? (
+                  {selectedProduct && selectedFormatPrice <= 0 ? (
                     <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold normal-case text-amber-700 dark:text-amber-300">
                       Informe o preço avulso
                     </span>
@@ -1584,7 +1615,7 @@ export default function SalesStartPage({
                     </span>
                   ) : selectedProduct &&
                     parsedCustomUnitPrice > 0 &&
-                    Math.abs(parsedCustomUnitPrice - selectedProduct.salePrice) >= 0.005 ? (
+                    Math.abs(parsedCustomUnitPrice - selectedFormatPrice) >= 0.005 ? (
                     <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-bold normal-case text-accent">
                       Preço avulso
                     </span>
@@ -1607,8 +1638,8 @@ export default function SalesStartPage({
                   onPaste={pasteUnitPrice}
                   onChange={(event) => setUnitPriceInput(maskMoneyBr(event.target.value))}
                   placeholder={
-                    selectedProduct && selectedProduct.salePrice > 0
-                      ? formatMoneyBr(selectedProduct.salePrice)
+                    selectedProduct && selectedFormatPrice > 0
+                      ? formatMoneyBr(selectedFormatPrice)
                       : "0,00 (avulso)"
                   }
                   className="input-field pdv-price-input pdv-tabular h-10 w-full text-lg font-semibold"
@@ -1679,7 +1710,7 @@ export default function SalesStartPage({
               <div className="grid grid-cols-1 gap-1 border-b border-border-primary bg-bg-gray-theme px-3 py-2 text-xs text-text-primary sm:grid-cols-[1fr_220px] sm:gap-0 md:text-sm">
                 <p>
                   <span className="font-semibold">Empresa:</span>{" "}
-                  {company?.fantasyName || "Hórus PDV"}
+                  {company?.fantasyName || "DEPÓSITO ALAN BEBIDAS"}
                 </p>
                 <p className="sm:text-right pdv-tabular">
                   <span className="font-semibold">CNPJ:</span> {company?.cnpj || "-"}
@@ -1773,7 +1804,7 @@ export default function SalesStartPage({
                 <footer className="pdv-footer space-y-0.5 border-t border-border-primary bg-bg-primary px-3 py-2 text-[11px] text-text-secondary sm:grid sm:grid-cols-3 sm:items-center sm:space-y-0 sm:text-xs">
                   <p>Usuário: {operatorName}</p>
                   <p className="sm:text-center">
-                    Estabelecimento: {company?.fantasyName || "Hórus PDV"}
+                    Estabelecimento: {company?.fantasyName || "DEPÓSITO ALAN BEBIDAS"}
                   </p>
                   <p className="sm:text-right">
                     Alta visibilidade: {highVisibilityEnabled ? "Ativa" : "Padrão"} • Prévia:{" "}
